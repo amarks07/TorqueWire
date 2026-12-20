@@ -49,11 +49,42 @@ function ensureSchema(): Promise<void> {
       from (select post_id, sum(value)::int as total from votes group by post_id) v
       where v.post_id = p.id and p.score <> v.total
     `;
+    await importStarterPosts();
   })().catch((err) => {
     schemaReady = null; // try again on the next request
     throw err;
   });
   return schemaReady;
+}
+
+// Loads the starter archive (content/starter-posts.json) into the database once,
+// the first time the site runs against it. Afterwards posts come only through
+// the publishing API; the marker row stops a second import even if posts are deleted.
+async function importStarterPosts() {
+  if (!sql) return;
+  await sql`create table if not exists site_meta (key text primary key, value text, updated_at timestamptz not null default now())`;
+  const claimed = (await sql`
+    insert into site_meta (key, value) values ('starter_import', 'running')
+    on conflict (key) do nothing
+    returning key
+  `) as { key: string }[];
+  if (claimed.length === 0) return;
+  try {
+    const { default: posts } = await import("../content/starter-posts.json");
+    await sql`
+      insert into posts (slug, title, dek, body, category, author, ai_assisted, sources, image_url, published_at)
+      select slug, title, dek, body, upper(category), author, "aiAssisted", sources, "imageUrl", "publishedAt"
+      from jsonb_to_recordset(${JSON.stringify(posts)}::jsonb) as x(
+        slug text, title text, dek text, body text, category text, author text,
+        "aiAssisted" boolean, sources jsonb, "imageUrl" text, "publishedAt" timestamptz
+      )
+      on conflict (slug) do nothing
+    `;
+    await sql`update site_meta set value = 'done', updated_at = now() where key = 'starter_import'`;
+  } catch (err) {
+    await sql`delete from site_meta where key = 'starter_import'`; // let the next request retry
+    throw err;
+  }
 }
 
 type Row = {

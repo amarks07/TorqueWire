@@ -41,7 +41,7 @@ Posts live in the database, so adding or editing a story never needs a code chan
 
    Send a list to publish up to 100 at once, or raw Markdown with `Content-Type: text/markdown`. `DELETE /api/posts/<slug>` removes a story.
 
-`content/monthly-recaps/` holds the starter archive (monthly recaps, June 2022 onward). The site does not read these files; they are only the source for the first import.
+`content/monthly-recaps/` holds the starter archive (monthly recaps, June 2022 onward), and `content/starter-posts.json` is the same posts ready to load. The site loads that file into the database once, the first time it runs against a database, and records that in a `site_meta` table so it never happens again. After that, posts come only through the publishing API.
 
 ## How it's put together
 
