@@ -24,7 +24,7 @@ export function HotListSkeleton() {
       {[0, 1, 2, 3, 4].map((i) => (
         <li key={i} className="hot__item">
           <span className="hot__rank cooper">{i + 1}</span>
-          <span className="skeleton-line" />
+          <span className="skeleton skeleton-line" />
         </li>
       ))}
     </ol>

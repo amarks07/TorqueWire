@@ -11,6 +11,8 @@ export default function VoteButtons({ postId, initialScore, tone = "plain" }: Pr
   const [score, setScore] = useState(initialScore);
   const [myVote, setMyVote] = useState<0 | 1 | -1>(0);
   const [pending, startTransition] = useTransition();
+  // Which way the number last moved, so it can roll up or down.
+  const [dir, setDir] = useState<"up" | "down" | null>(null);
   const key = `tw-vote-${postId}`;
 
   useEffect(() => {
@@ -21,6 +23,7 @@ export default function VoteButtons({ postId, initialScore, tone = "plain" }: Pr
 
   function cast(value: 1 | -1) {
     const next = myVote === value ? 0 : value;
+    setDir(next - myVote > 0 ? "up" : "down");
     // Optimistic update, then settle on the server's numbers.
     setScore((s) => s - myVote + next);
     setMyVote(next);
@@ -50,7 +53,9 @@ export default function VoteButtons({ postId, initialScore, tone = "plain" }: Pr
         ▲
       </button>
       <span className="votes__score" aria-live="polite">
-        {fmt(score)}
+        <span key={score} className={dir ? `votes__num votes__num--${dir}` : "votes__num"}>
+          {fmt(score)}
+        </span>
       </span>
       <button
         type="button"

@@ -7,6 +7,7 @@ import PostCard from "@/components/PostCard";
 import ShareButton from "@/components/ShareButton";
 import VoteButtons from "@/components/VoteButtons";
 import Markdown from "@/components/Markdown";
+import { PageTransition, Reveal, SkeletonExit } from "@/components/Motion";
 import { byline, timeAgo } from "@/lib/format";
 import { getFeed, getPost } from "@/lib/posts";
 
@@ -29,11 +30,35 @@ export async function generateMetadata({ params }: PageProps<"/posts/[slug]">): 
 
 export default function PostPage({ params }: PageProps<"/posts/[slug]">) {
   return (
-    <main className="wrap">
-      <Suspense fallback={<div className="article article--loading" />}>
-        <Article params={params} />
-      </Suspense>
-    </main>
+    <PageTransition>
+      <main className="wrap">
+        <Suspense
+          fallback={
+            <SkeletonExit>
+              <ArticleSkeleton />
+            </SkeletonExit>
+          }
+        >
+          <Reveal>
+            <Article params={params} />
+          </Reveal>
+        </Suspense>
+      </main>
+    </PageTransition>
+  );
+}
+
+function ArticleSkeleton() {
+  return (
+    <div className="article article--loading" aria-busy="true" aria-label="Loading story">
+      <div className="article__head" aria-hidden="true">
+        <span className="skeleton" style={{ width: 120, height: 14 }} />
+        <span className="skeleton" style={{ width: "95%", height: 56 }} />
+        <span className="skeleton" style={{ width: "70%", height: 56 }} />
+        <span className="skeleton" style={{ width: "85%", height: 20 }} />
+      </div>
+      <div className="skeleton" style={{ aspectRatio: "16 / 9" }} aria-hidden="true" />
+    </div>
   );
 }
 

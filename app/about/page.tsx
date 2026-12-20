@@ -1,3 +1,4 @@
+import { PageTransition } from "@/components/Motion";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -7,6 +8,7 @@ export const metadata: Metadata = {
 
 export default function About() {
   return (
+    <PageTransition>
     <main className="wrap prose">
       <span className="eyebrow eyebrow--rust">About</span>
       <h1 className="cooper">Torque Wire is a Chicago car news site.</h1>
@@ -37,5 +39,6 @@ export default function About() {
         change on the story.
       </p>
     </main>
+    </PageTransition>
   );
 }

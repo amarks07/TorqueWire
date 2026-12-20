@@ -64,7 +64,9 @@ export default function ShareButton({ path, title, label = "Share", tone = "link
       {open && (
         <div className="share__menu" role="menu">
           <button type="button" role="menuitem" className="share__item share__copy" onClick={copy}>
-            {copied ? "Link copied" : "Copy link"}
+            <span key={String(copied)} className={copied ? "share__copied" : undefined}>
+              {copied ? "Link copied ✓" : "Copy link"}
+            </span>
           </button>
           {links().map((l) => (
             <a key={l.name} role="menuitem" className="share__item" href={l.href} target="_blank" rel="noopener noreferrer">

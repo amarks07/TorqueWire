@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import HotList, { HotListSkeleton } from "@/components/HotList";
+import LinkPending from "@/components/LinkPending";
+import { PageTransition, Reveal, SkeletonExit, Swap } from "@/components/Motion";
 import Photo from "@/components/Photo";
 import PostCard from "@/components/PostCard";
 import ShareButton from "@/components/ShareButton";
@@ -20,14 +22,17 @@ const TABS: { sort: FeedSort; label: string }[] = [
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
+    <PageTransition>
     <main className="wrap home">
-      <Suspense fallback={<div className="cover cover--loading" />}>
-        <Cover />
+      <Suspense fallback={<SkeletonExit><CoverSkeleton /></SkeletonExit>}>
+        <Reveal>
+          <Cover />
+        </Reveal>
       </Suspense>
 
       <div className="columns">
         <section className="feed" aria-labelledby="feed-title">
-          <Suspense fallback={<FeedHeader sort="new" />}>
+          <Suspense fallback={<FeedSkeleton />}>
             <Feed searchParams={searchParams} />
           </Suspense>
         </section>
@@ -38,8 +43,10 @@ export default function Home({ searchParams }: PageProps<"/">) {
               <h2 id="hot-title" className="cooper">The hot list</h2>
               <span>This week</span>
             </div>
-            <Suspense fallback={<HotListSkeleton />}>
-              <HotList />
+            <Suspense fallback={<SkeletonExit><HotListSkeleton /></SkeletonExit>}>
+              <Reveal>
+                <HotList />
+              </Reveal>
             </Suspense>
           </section>
 
@@ -63,6 +70,48 @@ export default function Home({ searchParams }: PageProps<"/">) {
         </aside>
       </div>
     </main>
+    </PageTransition>
+  );
+}
+
+function CoverSkeleton() {
+  return (
+    <div className="cover cover--loading" aria-hidden="true">
+      <div className="skeleton cover__skeleton-photo" />
+      <div className="cover__panel">
+        <div className="cover__head">
+          <span className="skeleton skeleton--dark" style={{ width: 160, height: 14 }} />
+          <span className="skeleton skeleton--dark" style={{ width: "90%", height: 48 }} />
+          <span className="skeleton skeleton--dark" style={{ width: "60%", height: 48 }} />
+        </div>
+        <div className="cover__body">
+          <span className="skeleton skeleton--dark" style={{ height: 16 }} />
+          <span className="skeleton skeleton--dark" style={{ width: "80%", height: 16 }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FeedSkeleton() {
+  return (
+    <>
+      <FeedHeader sort="new" />
+      <SkeletonExit>
+        <div className="grid feed-grid" aria-busy="true" aria-label="Loading stories">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="card" aria-hidden="true">
+              <div className="skeleton" style={{ aspectRatio: "4 / 3" }} />
+              <div className="card__text">
+                <span className="skeleton" style={{ height: 22 }} />
+                <span className="skeleton" style={{ width: "70%", height: 22 }} />
+                <span className="skeleton" style={{ width: "45%", height: 12 }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </SkeletonExit>
+    </>
   );
 }
 
@@ -103,6 +152,9 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
   return (
     <>
       <FeedHeader sort={sort} />
+      <Reveal>
+      <Swap id={`${sort}-${page}`}>
+      <div>
       {posts.length === 0 ? (
         <p className="empty">Nothing here yet. Check back after the morning story goes up.</p>
       ) : (
@@ -117,6 +169,7 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
           {page > 1 ? (
             <Link href={feedHref(sort, page - 1)} className="btn btn--line">
               ← Newer stories
+              <LinkPending />
             </Link>
           ) : (
             <span />
@@ -125,12 +178,16 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
           {hasMore ? (
             <Link href={feedHref(sort, page + 1)} className="btn btn--line">
               Older stories →
+              <LinkPending />
             </Link>
           ) : (
             <span />
           )}
         </nav>
       )}
+      </div>
+      </Swap>
+      </Reveal>
     </>
   );
 }
@@ -158,6 +215,7 @@ function FeedHeader({ sort }: { sort: FeedSort }) {
             scroll={false}
           >
             {t.label}
+            <LinkPending />
           </Link>
         ))}
         </nav>

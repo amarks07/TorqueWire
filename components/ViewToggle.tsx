@@ -24,8 +24,12 @@ export default function ViewToggle() {
     };
     // Animate the layout change where the browser supports view transitions.
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reduce && document.startViewTransition) document.startViewTransition(apply);
-    else apply();
+    if (!reduce && document.startViewTransition) {
+      // Marks this as a layout swap so the whole feed crossfades (page navigations animate differently).
+      const root = document.documentElement;
+      root.dataset.vt = "layout";
+      document.startViewTransition(apply).finished.finally(() => delete root.dataset.vt);
+    } else apply();
   }
 
   return (
