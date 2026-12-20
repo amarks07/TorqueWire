@@ -14,12 +14,9 @@ Open http://localhost:3000. Without a database the site shows sample posts and k
 ## Connect a database (Vercel)
 
 1. In the Vercel project, open **Storage** and create a **Neon** Postgres database, then connect it to the project. Vercel adds `DATABASE_URL` for you.
-2. Pull the variables and create the tables:
-   ```bash
-   npx vercel env pull .env.local
-   npm run db:setup
-   ```
-3. Redeploy. Votes are now saved, one per visitor (an anonymous cookie).
+2. Redeploy. The site creates its tables on the first visit, and votes are saved, one per visitor (an anonymous cookie).
+
+   (To create the tables ahead of time instead: `npx vercel env pull .env.local && npm run db:setup`.)
 
 ## How it's put together
 

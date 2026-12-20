@@ -4,10 +4,46 @@ import { connection } from "next/server";
 import { seedPosts } from "./seed";
 import type { FeedSort, Post } from "./types";
 
-const databaseUrl = process.env.DATABASE_URL;
+// Vercel's Neon integration sets DATABASE_URL (older setups use POSTGRES_URL).
+const databaseUrl = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
 const sql = databaseUrl ? neon(databaseUrl) : null;
 
 export const hasDatabase = sql !== null;
+
+// Creates the tables on first use, so a fresh database needs no manual setup.
+// Keep in step with db/schema.sql.
+let schemaReady: Promise<void> | null = null;
+function ensureSchema(): Promise<void> {
+  if (!sql) return Promise.resolve();
+  schemaReady ??= (async () => {
+    await sql`create table if not exists posts (
+      id serial primary key,
+      slug text not null unique,
+      title text not null,
+      dek text not null default '',
+      body text not null default '',
+      category text not null default 'NEWS',
+      author text,
+      ai_assisted boolean not null default false,
+      sources jsonb not null default '[]'::jsonb,
+      image_url text,
+      published_at timestamptz not null default now()
+    )`;
+    await sql`create table if not exists votes (
+      post_id integer not null references posts(id) on delete cascade,
+      voter_id text not null,
+      value smallint not null check (value in (-1, 1)),
+      created_at timestamptz not null default now(),
+      primary key (post_id, voter_id)
+    )`;
+    await sql`create index if not exists posts_published_at_idx on posts (published_at desc)`;
+    await sql`create index if not exists votes_post_id_idx on votes (post_id)`;
+  })().catch((err) => {
+    schemaReady = null; // try again on the next request
+    throw err;
+  });
+  return schemaReady;
+}
 
 type Row = {
   id: number;
@@ -66,6 +102,7 @@ function sortPosts(posts: Post[], sort: FeedSort): Post[] {
 async function allRecentPosts(): Promise<Post[]> {
   await connection();
   if (!sql) return seedPosts.map(memoryScore);
+  await ensureSchema();
   const rows = (await sql`
     select p.*, coalesce(sum(v.value), 0) as score
     from posts p left join votes v on v.post_id = p.id
@@ -96,6 +133,7 @@ export async function getPost(slug: string): Promise<Post | null> {
     const p = seedPosts.find((x) => x.slug === slug);
     return p ? memoryScore(p) : null;
   }
+  await ensureSchema();
   const rows = (await sql`
     select p.*, coalesce(sum(v.value), 0) as score
     from posts p left join votes v on v.post_id = p.id
@@ -118,6 +156,7 @@ export async function castVote(postId: number, voterId: string, value: 1 | -1) {
     const post = seedPosts.find((p) => p.id === postId);
     return { score: post ? memoryScore(post).score : 0, myVote: memoryVotes.get(key) ?? 0 };
   }
+  await ensureSchema();
   const existing = (await sql`
     select value from votes where post_id = ${postId} and voter_id = ${voterId}
   `) as { value: number }[];
