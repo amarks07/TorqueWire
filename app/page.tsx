@@ -4,6 +4,7 @@ import HotList, { HotListSkeleton } from "@/components/HotList";
 import Photo from "@/components/Photo";
 import PostCard from "@/components/PostCard";
 import ShareButton from "@/components/ShareButton";
+import ViewToggle from "@/components/ViewToggle";
 import VoteButtons from "@/components/VoteButtons";
 import { byline } from "@/lib/format";
 import { getCoverStory, getFeed } from "@/lib/posts";
@@ -105,7 +106,7 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
       {posts.length === 0 ? (
         <p className="empty">Nothing here yet. Check back after the morning story goes up.</p>
       ) : (
-        <div className="grid">
+        <div className="grid feed-grid">
           {posts.map((p) => (
             <PostCard key={p.id} post={p} />
           ))}
@@ -146,7 +147,8 @@ function FeedHeader({ sort }: { sort: FeedSort }) {
   return (
     <div className="feed__head">
       <h2 id="feed-title" className="cooper">On the lift</h2>
-      <nav className="tabs" aria-label="Sort stories">
+      <div className="feed__controls">
+        <nav className="tabs" aria-label="Sort stories">
         {TABS.map((t) => (
           <Link
             key={t.sort}
@@ -158,7 +160,9 @@ function FeedHeader({ sort }: { sort: FeedSort }) {
             {t.label}
           </Link>
         ))}
-      </nav>
+        </nav>
+        <ViewToggle />
+      </div>
     </div>
   );
 }

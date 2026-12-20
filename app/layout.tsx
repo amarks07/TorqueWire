@@ -17,7 +17,19 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${archivo.variable} ${archivoNarrow.variable}`}>
+    <html
+      lang="en"
+      className={`${fraunces.variable} ${archivo.variable} ${archivoNarrow.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        {/* Apply the saved "On the lift" layout before the first paint, so it doesn't flash. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("tw-feed-view")==="tiles")document.documentElement.dataset.feedView="tiles"}catch(e){}`,
+          }}
+        />
+      </head>
       <body>
         <Header />
         {children}
