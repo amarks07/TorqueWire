@@ -32,12 +32,12 @@ export default function About() {
       <h2 id="press" className="cooper">Press &amp; media</h2>
       <p>
         PR teams and press offices can reach the editor for news releases, event invitations and press
-        credentials at <strong>[CONTACT EMAIL]</strong>.
+        credentials at <a href="mailto:contact@torquewire.net">contact@torquewire.net</a>.
       </p>
 
       <h2 id="contact" className="cooper">Contact</h2>
       <p>
-        Tips, corrections and letters: <strong>[CONTACT EMAIL]</strong>. We correct mistakes quickly and note the
+        Tips, corrections and letters: <a href="mailto:contact@torquewire.net">contact@torquewire.net</a>. We correct mistakes quickly and note the
         change on the story.
       </p>
     </main>
