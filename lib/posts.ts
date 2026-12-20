@@ -232,21 +232,28 @@ function sortMemory(sort: FeedSort): Post[] {
 export type FeedPage = { posts: Post[]; hasMore: boolean };
 
 /** One page of the feed. Pages start at 1. Future-dated posts stay hidden until their time. */
-export async function getFeed(sort: FeedSort, limit = 12, page = 1, category?: string): Promise<FeedPage> {
+export async function getFeed(
+  sort: FeedSort,
+  limit = 12,
+  page = 1,
+  category?: string,
+  excludeId?: number,
+): Promise<FeedPage> {
   await connection();
   const offset = (Math.max(1, page) - 1) * limit;
   if (!sql) {
-    const all = sortMemory(sort).filter((p) => !category || p.category === category);
+    const all = sortMemory(sort).filter((p) => (!category || p.category === category) && p.id !== excludeId);
     return { posts: await withPhotos(all.slice(offset, offset + limit)), hasMore: all.length > offset + limit };
   }
   await ensureSchema();
   const take = limit + 1;
   const cat = category ?? null;
+  const ex = excludeId ?? null;
   let rows: Row[];
   if (sort === "hot") {
     rows = (await sql`
       select * from posts
-      where published_at <= now() and (${cat}::text is null or category = ${cat})
+      where published_at <= now() and (${cat}::text is null or category = ${cat}) and (${ex}::int is null or id <> ${ex})
       order by score / power(extract(epoch from now() - published_at) / 3600 + 2, 1.5) desc,
                published_at desc
       limit ${take} offset ${offset}
@@ -261,14 +268,14 @@ export async function getFeed(sort: FeedSort, limit = 12, page = 1, category?: s
         group by post_id
       ) w on w.post_id = p.id
       where w.week_score > 0 and p.published_at <= now()
-        and (${cat}::text is null or p.category = ${cat})
+        and (${cat}::text is null or p.category = ${cat}) and (${ex}::int is null or p.id <> ${ex})
       order by w.week_score desc, p.published_at desc
       limit ${take} offset ${offset}
     `) as Row[];
   } else {
     rows = (await sql`
       select * from posts
-      where published_at <= now() and (${cat}::text is null or category = ${cat})
+      where published_at <= now() and (${cat}::text is null or category = ${cat}) and (${ex}::int is null or id <> ${ex})
       order by published_at desc
       limit ${take} offset ${offset}
     `) as Row[];

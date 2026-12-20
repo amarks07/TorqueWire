@@ -148,7 +148,9 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
   const { sort: raw, page: rawPage } = await searchParams;
   const sort: FeedSort = raw === "hot" || raw === "top" ? raw : "new";
   const page = Math.min(1000, Math.max(1, Number.parseInt(String(rawPage ?? "1"), 10) || 1));
-  const { posts, hasMore } = await getFeed(sort, PAGE_SIZE, page);
+  // The cover story already sits above, so leave it out of the feed.
+  const cover = await getCoverStory();
+  const { posts, hasMore } = await getFeed(sort, PAGE_SIZE, page, undefined, cover?.id);
   return (
     <>
       <FeedHeader sort={sort} />
