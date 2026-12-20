@@ -9,12 +9,11 @@ export default function Header() {
           Torque<span>Wire</span>
         </Link>
         <nav className="site-nav" aria-label="Sections">
-          <Link href="/?sort=new">News</Link>
-          <Link href="/?sort=hot">Hottest</Link>
-          <Link href="/?sort=top">Top this week</Link>
+          <Link href="/">News</Link>
           <Link href="/about">About</Link>
         </nav>
-        <Link href="/#brief" className="btn btn--orange">Weekly brief</Link>
+        {/* A route handler, so a plain link: it redirects to the newest weekly roundup. */}
+        <a href="/brief" className="btn btn--orange">Weekly brief</a>
       </div>
       <Stripes />
     </header>
