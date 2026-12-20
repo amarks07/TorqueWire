@@ -124,7 +124,7 @@ async function Article({ params }: { params: PageProps<"/posts/[slug]">["params"
             )}
             {post.aiAssisted && (
               <p className="ai-note">
-                This story was drafted with AI from the sources above and reviewed by an editor.{" "}
+                This story was written by AI from the sources above and published without human editing.{" "}
                 <Link href="/about#ai">How we use AI</Link>
               </p>
             )}

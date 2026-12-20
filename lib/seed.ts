@@ -28,7 +28,7 @@ export const seedPosts: Post[] = [
     slug: "electric-pickups-towing-range",
     title: "Mid-size electric pickups are finally getting real towing range",
     dek: "Three upcoming trucks, three sets of numbers, and what they mean if you tow a boat twice a year.",
-    body: `${SAMPLE_NOTE}\n\nWeekly roundup posts are drafted from the linked sources and checked by an editor before they go up.`,
+    body: `${SAMPLE_NOTE}\n\nWeekly roundup posts are written by AI from the linked sources and published automatically.`,
     category: "EV NEWS",
     author: null,
     aiAssisted: true,

@@ -19,12 +19,14 @@ export default function About() {
 
       <h2 id="ai" className="cooper">How we use AI</h2>
       <p>
-        Every Sunday we gather the week&apos;s biggest car stories from trusted automotive news sources. AI
-        drafts a roundup from those sources, and an editor checks it before or shortly after it goes up. These
-        posts are labeled &ldquo;AI-assisted&rdquo; and always link to the original reporting.
+        Most Torque Wire posts are fully AI-generated. Every Sunday we gather the week&apos;s biggest car stories
+        from trusted automotive news sources, and AI writes a roundup from them that is published automatically,
+        without a person reviewing it first. These posts are labeled &ldquo;AI-assisted&rdquo; and always link to
+        the original reporting.
       </p>
       <p>
-        Road tests, show coverage and opinion pieces carry a person&apos;s byline and are written by that person.
+        Now and then we also publish a post that a person asked for and prompted. Those carry that person&apos;s
+        byline.
       </p>
 
       <h2 id="press" className="cooper">Press &amp; media</h2>
