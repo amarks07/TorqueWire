@@ -14,7 +14,7 @@ export default function About() {
       <h1 className="cooper">Torque Wire is a Chicago car news site.</h1>
       <p>
         We cover new cars, the industry, racing and the auto shows, with an eye on what matters to people who
-        actually drive. Torque Wire is edited by Adam Marks.
+        actually drive.
       </p>
 
       <h2 id="ai" className="cooper">How we use AI</h2>
