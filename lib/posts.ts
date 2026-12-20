@@ -2,7 +2,7 @@ import "server-only";
 import { neon } from "@neondatabase/serverless";
 import { connection } from "next/server";
 import { seedPosts } from "./seed";
-import type { FeedSort, Post } from "./types";
+import type { FeedSort, Post, PostInput } from "./types";
 
 // Vercel's Neon integration sets DATABASE_URL (older setups use POSTGRES_URL).
 const databaseUrl = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
@@ -10,8 +10,8 @@ const sql = databaseUrl ? neon(databaseUrl) : null;
 
 export const hasDatabase = sql !== null;
 
-// Creates the tables on first use, so a fresh database needs no manual setup.
-// Keep in step with db/schema.sql.
+// Creates and upgrades the tables on first use, so a fresh database needs no
+// manual setup. Keep in step with db/schema.sql.
 let schemaReady: Promise<void> | null = null;
 function ensureSchema(): Promise<void> {
   if (!sql) return Promise.resolve();
@@ -29,6 +29,9 @@ function ensureSchema(): Promise<void> {
       image_url text,
       published_at timestamptz not null default now()
     )`;
+    await sql`alter table posts add column if not exists score integer not null default 0`;
+    await sql`alter table posts add column if not exists created_at timestamptz not null default now()`;
+    await sql`alter table posts add column if not exists updated_at timestamptz not null default now()`;
     await sql`create table if not exists votes (
       post_id integer not null references posts(id) on delete cascade,
       voter_id text not null,
@@ -37,7 +40,15 @@ function ensureSchema(): Promise<void> {
       primary key (post_id, voter_id)
     )`;
     await sql`create index if not exists posts_published_at_idx on posts (published_at desc)`;
+    await sql`create index if not exists posts_category_idx on posts (category, published_at desc)`;
     await sql`create index if not exists votes_post_id_idx on votes (post_id)`;
+    await sql`create index if not exists votes_created_at_idx on votes (created_at desc)`;
+    // Bring stored scores in line with votes cast before the score column existed.
+    await sql`
+      update posts p set score = v.total
+      from (select post_id, sum(value)::int as total from votes group by post_id) v
+      where v.post_id = p.id and p.score <> v.total
+    `;
   })().catch((err) => {
     schemaReady = null; // try again on the next request
     throw err;
@@ -54,7 +65,7 @@ type Row = {
   category: string;
   author: string | null;
   ai_assisted: boolean;
-  sources: { name: string; url: string }[];
+  sources: Post["sources"];
   image_url: string | null;
   published_at: string | Date;
   score: number | string;
@@ -89,41 +100,72 @@ const memoryScore = (p: Post) => {
   return { ...p, score: s };
 };
 
-function sortPosts(posts: Post[], sort: FeedSort): Post[] {
-  const weekAgo = Date.now() - 7 * 24 * 3600_000;
-  if (sort === "hot") return [...posts].sort((a, b) => hotRank(b) - hotRank(a));
-  if (sort === "top")
-    return posts
-      .filter((p) => new Date(p.publishedAt).getTime() >= weekAgo)
-      .sort((a, b) => b.score - a.score);
-  return [...posts].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+function sortMemory(sort: FeedSort): Post[] {
+  const posts = seedPosts.map(memoryScore);
+  const byNew = (a: Post, b: Post) => b.publishedAt.localeCompare(a.publishedAt);
+  if (sort === "hot") return posts.sort((a, b) => hotRank(b) - hotRank(a) || byNew(a, b));
+  if (sort === "top") return posts.filter((p) => p.score > 0).sort((a, b) => b.score - a.score || byNew(a, b));
+  return posts.sort(byNew);
 }
 
-async function allRecentPosts(): Promise<Post[]> {
+export type FeedPage = { posts: Post[]; hasMore: boolean };
+
+/** One page of the feed. Pages start at 1. Future-dated posts stay hidden until their time. */
+export async function getFeed(sort: FeedSort, limit = 12, page = 1, category?: string): Promise<FeedPage> {
   await connection();
-  if (!sql) return seedPosts.map(memoryScore);
+  const offset = (Math.max(1, page) - 1) * limit;
+  if (!sql) {
+    const all = sortMemory(sort).filter((p) => !category || p.category === category);
+    return { posts: all.slice(offset, offset + limit), hasMore: all.length > offset + limit };
+  }
   await ensureSchema();
-  const rows = (await sql`
-    select p.*, coalesce(sum(v.value), 0) as score
-    from posts p left join votes v on v.post_id = p.id
-    where p.published_at > now() - interval '60 days'
-    group by p.id
-    order by p.published_at desc
-    limit 200
-  `) as Row[];
-  return rows.map(toPost);
+  const take = limit + 1;
+  const cat = category ?? null;
+  let rows: Row[];
+  if (sort === "hot") {
+    rows = (await sql`
+      select * from posts
+      where published_at <= now() and (${cat}::text is null or category = ${cat})
+      order by score / power(extract(epoch from now() - published_at) / 3600 + 2, 1.5) desc,
+               published_at desc
+      limit ${take} offset ${offset}
+    `) as Row[];
+  } else if (sort === "top") {
+    // Most net votes cast in the last 7 days, whenever the story was published.
+    rows = (await sql`
+      select p.* from posts p
+      join (
+        select post_id, sum(value) as week_score from votes
+        where created_at > now() - interval '7 days'
+        group by post_id
+      ) w on w.post_id = p.id
+      where w.week_score > 0 and p.published_at <= now()
+        and (${cat}::text is null or p.category = ${cat})
+      order by w.week_score desc, p.published_at desc
+      limit ${take} offset ${offset}
+    `) as Row[];
+  } else {
+    rows = (await sql`
+      select * from posts
+      where published_at <= now() and (${cat}::text is null or category = ${cat})
+      order by published_at desc
+      limit ${take} offset ${offset}
+    `) as Row[];
+  }
+  return { posts: rows.slice(0, limit).map(toPost), hasMore: rows.length > limit };
 }
 
-export async function getFeed(sort: FeedSort, limit = 12): Promise<Post[]> {
-  return sortPosts(await allRecentPosts(), sort).slice(0, limit);
-}
-
+/** The week's most-voted stories, topped up with the hottest ones while votes are thin. */
 export async function getHotList(limit = 5): Promise<Post[]> {
-  return sortPosts(await allRecentPosts(), "top").slice(0, limit);
+  const top = (await getFeed("top", limit)).posts;
+  if (top.length >= limit) return top;
+  const seen = new Set(top.map((p) => p.id));
+  const hot = (await getFeed("hot", limit * 2)).posts.filter((p) => !seen.has(p.id));
+  return [...top, ...hot].slice(0, limit);
 }
 
 export async function getCoverStory(): Promise<Post | null> {
-  const [top] = sortPosts(await allRecentPosts(), "hot");
+  const [top] = (await getFeed("hot", 1)).posts;
   return top ?? null;
 }
 
@@ -135,12 +177,48 @@ export async function getPost(slug: string): Promise<Post | null> {
   }
   await ensureSchema();
   const rows = (await sql`
-    select p.*, coalesce(sum(v.value), 0) as score
-    from posts p left join votes v on v.post_id = p.id
-    where p.slug = ${slug}
-    group by p.id
+    select * from posts where slug = ${slug} and published_at <= now()
   `) as Row[];
   return rows[0] ? toPost(rows[0]) : null;
+}
+
+/**
+ * Creates a post, or updates the one with the same slug (its votes are kept).
+ * Returns the saved post and whether it was new.
+ */
+export async function upsertPost(input: PostInput): Promise<{ post: Post; created: boolean }> {
+  if (!sql) throw new Error("No database is configured.");
+  await ensureSchema();
+  const [row] = (await sql`
+    insert into posts (slug, title, dek, body, category, author, ai_assisted, sources, image_url, published_at)
+    values (
+      ${input.slug}, ${input.title}, ${input.dek}, ${input.body}, ${input.category},
+      ${input.author}, ${input.aiAssisted}, ${JSON.stringify(input.sources)}::jsonb,
+      ${input.imageUrl}, ${input.publishedAt ?? new Date().toISOString()}::timestamptz
+    )
+    on conflict (slug) do update set
+      title = excluded.title, dek = excluded.dek, body = excluded.body,
+      category = excluded.category, author = excluded.author,
+      ai_assisted = excluded.ai_assisted, sources = excluded.sources,
+      image_url = excluded.image_url, published_at = excluded.published_at,
+      updated_at = now()
+    returning *, (xmax = 0) as created
+  `) as (Row & { created: boolean })[];
+  return { post: toPost(row), created: row.created };
+}
+
+export async function deletePost(slug: string): Promise<boolean> {
+  if (!sql) throw new Error("No database is configured.");
+  await ensureSchema();
+  const rows = (await sql`delete from posts where slug = ${slug} returning id`) as { id: number }[];
+  return rows.length > 0;
+}
+
+export async function countPosts(): Promise<number> {
+  if (!sql) return seedPosts.length;
+  await ensureSchema();
+  const [row] = (await sql`select count(*)::int as n from posts`) as { n: number }[];
+  return row?.n ?? 0;
 }
 
 /**
@@ -171,7 +249,9 @@ export async function castVote(postId: number, voterId: string, value: 1 | -1) {
     myVote = value;
   }
   const [row] = (await sql`
-    select coalesce(sum(value), 0) as score from votes where post_id = ${postId}
-  `) as { score: number | string }[];
+    update posts set score = (select coalesce(sum(value), 0) from votes where post_id = ${postId})
+    where id = ${postId}
+    returning score
+  `) as { score: number }[];
   return { score: Number(row?.score ?? 0), myVote };
 }

@@ -6,7 +6,8 @@ import Photo from "@/components/Photo";
 import PostCard from "@/components/PostCard";
 import ShareButton from "@/components/ShareButton";
 import VoteButtons from "@/components/VoteButtons";
-import { byline, paragraphs, timeAgo } from "@/lib/format";
+import Markdown from "@/components/Markdown";
+import { byline, timeAgo } from "@/lib/format";
 import { getFeed, getPost } from "@/lib/posts";
 
 export async function generateMetadata({ params }: PageProps<"/posts/[slug]">): Promise<Metadata> {
@@ -41,7 +42,7 @@ async function Article({ params }: { params: PageProps<"/posts/[slug]">["params"
   const post = await getPost(slug);
   if (!post) notFound();
   const path = `/posts/${post.slug}`;
-  const more = (await getFeed("hot", 6)).filter((p) => p.id !== post.id).slice(0, 3);
+  const more = (await getFeed("hot", 6)).posts.filter((p) => p.id !== post.id).slice(0, 3);
 
   return (
     <>
@@ -62,18 +63,20 @@ async function Article({ params }: { params: PageProps<"/posts/[slug]">["params"
             <VoteButtons postId={post.id} initialScore={post.score} tone="light" />
           </div>
           <div className="article__body">
-            {paragraphs(post.body).map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
+            <Markdown source={post.body} />
             {post.sources.length > 0 && (
               <div className="sources">
                 <span className="eyebrow">Sources</span>
                 <ul>
                   {post.sources.map((s) => (
-                    <li key={s.url}>
-                      <a href={s.url} target="_blank" rel="noopener noreferrer">
-                        {s.name}
-                      </a>
+                    <li key={s.name}>
+                      {s.url ? (
+                        <a href={s.url} target="_blank" rel="noopener noreferrer">
+                          {s.name}
+                        </a>
+                      ) : (
+                        s.name
+                      )}
                     </li>
                   ))}
                 </ul>

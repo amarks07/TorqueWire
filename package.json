@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:setup": "node --env-file-if-exists=.env.local scripts/db-setup.mjs"
+    "db:setup": "node --env-file-if-exists=.env.local scripts/db-setup.mjs",
+    "publish": "node --env-file-if-exists=.env.local scripts/publish.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

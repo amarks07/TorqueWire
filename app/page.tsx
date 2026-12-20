@@ -9,6 +9,8 @@ import { byline } from "@/lib/format";
 import { getCoverStory, getFeed } from "@/lib/posts";
 import type { FeedSort } from "@/lib/types";
 
+const PAGE_SIZE = 12;
+
 const TABS: { sort: FeedSort; label: string }[] = [
   { sort: "new", label: "Newest" },
   { sort: "hot", label: "Hottest" },
@@ -93,9 +95,10 @@ async function Cover() {
 }
 
 async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
-  const { sort: raw } = await searchParams;
+  const { sort: raw, page: rawPage } = await searchParams;
   const sort: FeedSort = raw === "hot" || raw === "top" ? raw : "new";
-  const posts = await getFeed(sort, 12);
+  const page = Math.min(1000, Math.max(1, Number.parseInt(String(rawPage ?? "1"), 10) || 1));
+  const { posts, hasMore } = await getFeed(sort, PAGE_SIZE, page);
   return (
     <>
       <FeedHeader sort={sort} />
@@ -108,8 +111,35 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
           ))}
         </div>
       )}
+      {(page > 1 || hasMore) && (
+        <nav className="pager" aria-label="More stories">
+          {page > 1 ? (
+            <Link href={feedHref(sort, page - 1)} className="btn btn--line">
+              ← Newer stories
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span className="pager__page">Page {page}</span>
+          {hasMore ? (
+            <Link href={feedHref(sort, page + 1)} className="btn btn--line">
+              Older stories →
+            </Link>
+          ) : (
+            <span />
+          )}
+        </nav>
+      )}
     </>
   );
+}
+
+function feedHref(sort: FeedSort, page = 1) {
+  const q = new URLSearchParams();
+  if (sort !== "new") q.set("sort", sort);
+  if (page > 1) q.set("page", String(page));
+  const qs = q.toString();
+  return qs ? `/?${qs}#feed-title` : "/#feed-title";
 }
 
 function FeedHeader({ sort }: { sort: FeedSort }) {

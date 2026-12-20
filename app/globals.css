@@ -53,6 +53,8 @@ button:disabled { cursor: not-allowed; opacity: 0.7; }
 .btn--orange { background: var(--orange); color: #fff; }
 .btn--orange:hover { color: #fff; background: #c9521a; }
 .btn--dark { background: var(--ink); color: var(--paper); }
+.btn--line { background: transparent; color: var(--ink); border: 2px solid var(--ink); text-decoration: none; }
+.btn--line:hover { background: var(--ink); color: var(--paper); }
 
 /* Stripes */
 .stripes { display: flex; height: 8px; }
@@ -130,6 +132,8 @@ button:disabled { cursor: not-allowed; opacity: 0.7; }
 .tabs__tab + .tabs__tab { border-left: 2px solid var(--ink); }
 .tabs__tab.is-on { background: var(--ink); color: var(--paper); }
 .empty { color: var(--ink-2); }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 32px; padding-top: 20px; border-top: 2px solid var(--ink); }
+.pager__page { font-family: var(--font-narrow), sans-serif; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 36px 28px; }
 .grid--3 { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
@@ -215,6 +219,11 @@ button:disabled { cursor: not-allowed; opacity: 0.7; }
 .article__rail { flex: 0 0 auto; position: sticky; top: 24px; }
 .article__body { flex: 999 1 560px; min-width: 0; max-width: 700px; font-size: 19px; line-height: 1.7; }
 .article__body p { margin: 0 0 1.1em; }
+.article__body h2 { font-size: 30px; line-height: 1.15; margin: 1.4em 0 .5em; }
+.article__body h3 { font-size: 21px; margin: 1.3em 0 .4em; }
+.article__body ul { margin: 0 0 1.1em; padding-left: 1.2em; }
+.article__body blockquote { margin: 0 0 1.1em; padding-left: 18px; border-left: 4px solid var(--orange); font-style: italic; }
+.article__body strong { font-weight: 700; }
 .article__share { flex: 1 1 220px; max-width: 260px; display: flex; flex-direction: column; gap: 10px; }
 .article__share .share__menu { left: 0; right: auto; }
 .sources { margin-top: 28px; padding: 18px 20px; background: var(--paper-2); border: 2px solid var(--ink); font-size: 16px; }
