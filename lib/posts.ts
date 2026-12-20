@@ -2,7 +2,7 @@ import "server-only";
 import { neon } from "@neondatabase/serverless";
 import { connection } from "next/server";
 import { seedPosts } from "./seed";
-import type { FeedSort, Post, PostInput } from "./types";
+import type { FeedSort, Post, PostInput, StockImage } from "./types";
 
 // Vercel's Neon integration sets DATABASE_URL (older setups use POSTGRES_URL).
 const databaseUrl = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
@@ -49,7 +49,19 @@ function ensureSchema(): Promise<void> {
       from (select post_id, sum(value)::int as total from votes group by post_id) v
       where v.post_id = p.id and p.score <> v.total
     `;
+    await sql`create table if not exists stock_images (
+      id serial primary key,
+      url text not null unique,
+      alt text not null default '',
+      credit text not null default '',
+      credit_url text,
+      source text not null default '',
+      license text not null default '',
+      active boolean not null default true,
+      created_at timestamptz not null default now()
+    )`;
     await importStarterPosts();
+    await importStarterImages();
   })().catch((err) => {
     schemaReady = null; // try again on the next request
     throw err;
@@ -85,6 +97,84 @@ async function importStarterPosts() {
     await sql`delete from site_meta where key = 'starter_import'`; // let the next request retry
     throw err;
   }
+}
+
+// Loads the starter stock photos (content/stock-images.json) once, like the posts above.
+async function importStarterImages() {
+  if (!sql) return;
+  const claimed = (await sql`
+    insert into site_meta (key, value) values ('stock_import', 'running')
+    on conflict (key) do nothing
+    returning key
+  `) as { key: string }[];
+  if (claimed.length === 0) return;
+  try {
+    const { default: images } = await import("../content/stock-images.json");
+    if (images.length > 0) {
+      await sql`
+        insert into stock_images (url, alt, credit, credit_url, source, license)
+        select url, alt, credit, "creditUrl", source, license
+        from jsonb_to_recordset(${JSON.stringify(images)}::jsonb) as x(
+          url text, alt text, credit text, "creditUrl" text, source text, license text
+        )
+        on conflict (url) do nothing
+      `;
+    }
+    await sql`update site_meta set value = 'done', updated_at = now() where key = 'stock_import'`;
+  } catch (err) {
+    await sql`delete from site_meta where key = 'stock_import'`;
+    throw err;
+  }
+}
+
+// Stock photos change rarely, so each server instance keeps the list for a few minutes.
+let stockCache: { at: number; images: StockImage[] } | null = null;
+async function stockImages(): Promise<StockImage[]> {
+  if (!sql) {
+    const { default: starter } = await import("../content/stock-images.json");
+    return starter.map((img, i) => ({ id: i + 1, ...img }));
+  }
+  if (stockCache && Date.now() - stockCache.at < 5 * 60_000) return stockCache.images;
+  const rows = (await sql`
+    select id, url, alt, credit, credit_url, source, license
+    from stock_images where active order by id
+  `) as { id: number; url: string; alt: string; credit: string; credit_url: string | null; source: string; license: string }[];
+  const images = rows.map((r) => ({ ...r, creditUrl: r.credit_url }));
+  stockCache = { at: Date.now(), images };
+  return images;
+}
+
+/** Gives each post without its own photo a stock photo. The same post always gets the same one. */
+async function withPhotos(posts: Post[]): Promise<Post[]> {
+  if (posts.every((p) => p.imageUrl)) return posts;
+  const images = await stockImages();
+  if (images.length === 0) return posts;
+  return posts.map((p) => {
+    if (p.imageUrl) return p;
+    const img = images[(p.id * 7919) % images.length];
+    return {
+      ...p,
+      imageUrl: img.url,
+      imageCredit: { name: img.credit, url: img.creditUrl ?? undefined, source: img.source || undefined },
+    };
+  });
+}
+
+export async function addStockImages(images: Omit<StockImage, "id">[]): Promise<number> {
+  if (!sql) throw new Error("No database is configured.");
+  await ensureSchema();
+  const rows = (await sql`
+    insert into stock_images (url, alt, credit, credit_url, source, license)
+    select url, alt, credit, "creditUrl", source, license
+    from jsonb_to_recordset(${JSON.stringify(images)}::jsonb) as x(
+      url text, alt text, credit text, "creditUrl" text, source text, license text
+    )
+    on conflict (url) do update set alt = excluded.alt, credit = excluded.credit,
+      credit_url = excluded.credit_url, source = excluded.source, license = excluded.license, active = true
+    returning id
+  `) as { id: number }[];
+  stockCache = null;
+  return rows.length;
 }
 
 type Row = {
@@ -147,7 +237,7 @@ export async function getFeed(sort: FeedSort, limit = 12, page = 1, category?: s
   const offset = (Math.max(1, page) - 1) * limit;
   if (!sql) {
     const all = sortMemory(sort).filter((p) => !category || p.category === category);
-    return { posts: all.slice(offset, offset + limit), hasMore: all.length > offset + limit };
+    return { posts: await withPhotos(all.slice(offset, offset + limit)), hasMore: all.length > offset + limit };
   }
   await ensureSchema();
   const take = limit + 1;
@@ -183,7 +273,7 @@ export async function getFeed(sort: FeedSort, limit = 12, page = 1, category?: s
       limit ${take} offset ${offset}
     `) as Row[];
   }
-  return { posts: rows.slice(0, limit).map(toPost), hasMore: rows.length > limit };
+  return { posts: await withPhotos(rows.slice(0, limit).map(toPost)), hasMore: rows.length > limit };
 }
 
 /** The week's most-voted stories, topped up with the hottest ones while votes are thin. */
@@ -204,13 +294,17 @@ export async function getPost(slug: string): Promise<Post | null> {
   await connection();
   if (!sql) {
     const p = seedPosts.find((x) => x.slug === slug);
-    return p ? memoryScore(p) : null;
+    if (!p) return null;
+    const [post] = await withPhotos([memoryScore(p)]);
+    return post;
   }
   await ensureSchema();
   const rows = (await sql`
     select * from posts where slug = ${slug} and published_at <= now()
   `) as Row[];
-  return rows[0] ? toPost(rows[0]) : null;
+  if (!rows[0]) return null;
+  const [post] = await withPhotos([toPost(rows[0])]);
+  return post;
 }
 
 /**

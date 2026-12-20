@@ -56,7 +56,22 @@ async function Article({ params }: { params: PageProps<"/posts/[slug]">["params"
           </span>
         </header>
 
-        <Photo post={post} ratio="16 / 9" tag={false} />
+        <figure className="article__photo">
+          <Photo post={post} ratio="16 / 9" tag={false} />
+          {post.imageCredit && (
+            <figcaption>
+              Photo:{" "}
+              {post.imageCredit.url ? (
+                <a href={post.imageCredit.url} target="_blank" rel="noopener noreferrer">
+                  {post.imageCredit.name}
+                </a>
+              ) : (
+                post.imageCredit.name
+              )}
+              {post.imageCredit.source && ` / ${post.imageCredit.source}`} · Stock image
+            </figcaption>
+          )}
+        </figure>
 
         <div className="article__layout">
           <div className="article__rail">
