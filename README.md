@@ -45,19 +45,7 @@ Posts live in the database, so adding or editing a story never needs a code chan
 
 ## Weekly news roundup
 
-Every Sunday at 8 AM Chicago time (14:00 UTC; it lands at 9 AM in summer), a Vercel Cron calls `/api/cron/weekly-roundup`. It reads the past seven days of headlines from automotive news feeds (`lib/news-feeds.ts`), has Claude pick the 5 to 7 biggest stories and write them up in the house style (`lib/weekly-roundup.ts`), and publishes one post, slug `week-in-review-YYYY-MM-DD`, category "Weekly roundup", with a link to every article it used.
-
-Setup, in Vercel under **Settings → Environment Variables**:
-
-- `ANTHROPIC_API_KEY`: a Claude API key from https://platform.claude.com (the roundup uses Claude Opus 5.5).
-- `CRON_SECRET`: a long random value (`openssl rand -hex 32`). Vercel sends it with each cron call, so nobody else can trigger the job.
-- Optional `NEWS_FEEDS`: replaces the default feed list, one feed per line, `Name | https://feed-url`.
-
-Run it by hand (with `ADMIN_TOKEN` or `CRON_SECRET`). `?dryRun=1` returns the post without publishing it, and running again on the same day updates that day's post:
-
-```bash
-curl -H "Authorization: Bearer $ADMIN_TOKEN" "https://your-site.vercel.app/api/cron/weekly-roundup?dryRun=1"
-```
+A Claude scheduled task (set up in the Torque Wire project on claude.ai) runs every Sunday morning. It researches the week's biggest automotive stories on the web, writes one roundup post in the house style, and publishes it through `POST /api/posts` with slug `week-in-review-YYYY-MM-DD` and category "Weekly roundup". Nothing in this repo or in Vercel needs to change for it, beyond `ADMIN_TOKEN` being set.
 
 ## How it's put together
 
@@ -66,7 +54,6 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" "https://your-site.vercel.app/api/c
 - `app/actions.ts`: the vote server action
 - `app/api/posts`: the publishing API (`lib/post-input.ts` checks posts, `lib/markdown.ts` parses and renders Markdown)
 - `scripts/publish.mjs`: sends Markdown files to the publishing API
-- `app/api/cron/weekly-roundup`: the weekly news roundup job (schedule in `vercel.json`)
 - `lib/posts.ts`: all database reads and writes (falls back to `lib/seed.ts`)
 - `db/schema.sql`: tables for posts and votes
 
