@@ -4,7 +4,7 @@ import type { Post } from "./types";
 // first preview deploy). They are clearly marked as samples so nothing here
 // reads as real reporting.
 const SAMPLE_NOTE =
-  "This is a sample post that shows how stories will look on Torque Wire. Real posts replace it once the database and the daily news job are connected.";
+  "This is a sample post that shows how stories will look on Torque Wire. Real posts replace it once the database and the weekly news roundup are connected.";
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
 
@@ -28,7 +28,7 @@ export const seedPosts: Post[] = [
     slug: "electric-pickups-towing-range",
     title: "Mid-size electric pickups are finally getting real towing range",
     dek: "Three upcoming trucks, three sets of numbers, and what they mean if you tow a boat twice a year.",
-    body: `${SAMPLE_NOTE}\n\nDaily news posts are drafted from the linked sources and checked by an editor before they go up.`,
+    body: `${SAMPLE_NOTE}\n\nWeekly roundup posts are drafted from the linked sources and checked by an editor before they go up.`,
     category: "EV NEWS",
     author: null,
     aiAssisted: true,

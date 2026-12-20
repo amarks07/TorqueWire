@@ -19,8 +19,8 @@ export default function About() {
 
       <h2 id="ai" className="cooper">How we use AI</h2>
       <p>
-        Every morning we pick the day&apos;s most important car story from trusted automotive news sources. AI
-        drafts a summary from those sources, and an editor checks it before or shortly after it goes up. These
+        Every Sunday we gather the week&apos;s biggest car stories from trusted automotive news sources. AI
+        drafts a roundup from those sources, and an editor checks it before or shortly after it goes up. These
         posts are labeled &ldquo;AI-assisted&rdquo; and always link to the original reporting.
       </p>
       <p>

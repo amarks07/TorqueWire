@@ -11,7 +11,7 @@ const archivoNarrow = Archivo_Narrow({ subsets: ["latin"], variable: "--font-nar
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
   title: { default: "Torque Wire: Chicago car news", template: "%s · Torque Wire" },
-  description: "The day's most important car story every morning, plus road tests and auto show coverage from Chicago.",
+  description: "The week's biggest car stories every Sunday, plus road tests and auto show coverage from Chicago.",
   openGraph: { siteName: "Torque Wire", type: "website" },
 };
 

@@ -52,7 +52,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
 
           <section className="brief" id="brief" aria-labelledby="brief-title">
             <span className="eyebrow">Subscribe · It&apos;s free</span>
-            <h2 id="brief-title" className="cooper">One car story, every morning at 6.</h2>
+            <h2 id="brief-title" className="cooper">The week in cars, every Sunday morning.</h2>
             <label htmlFor="brief-email">Email address</label>
             <input id="brief-email" type="email" placeholder="you@example.com" disabled />
             <button type="button" className="btn btn--dark" disabled>

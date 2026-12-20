@@ -14,7 +14,7 @@ export default function Header() {
           <Link href="/?sort=top">Top this week</Link>
           <Link href="/about">About</Link>
         </nav>
-        <Link href="/#brief" className="btn btn--orange">Daily brief</Link>
+        <Link href="/#brief" className="btn btn--orange">Weekly brief</Link>
       </div>
       <Stripes />
     </header>
