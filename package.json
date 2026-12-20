@@ -11,7 +11,9 @@
     "publish": "node --env-file-if-exists=.env.local scripts/publish.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "@neondatabase/serverless": "^1.2.2",
+    "fast-xml-parser": "^5.12.1",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
