@@ -1,4 +1,5 @@
-// Creates the Torque Wire tables. Run once after connecting a Postgres database:
+// Creates the Torque Wire tables. The site also does this by itself on first use;
+// this script is for setting up a database ahead of time:
 //   DATABASE_URL=... npm run db:setup
 import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
